@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,15 @@ jobs:
         run: |
           [[ "$RELEASE_TAG" == ios-v* ]]
           GITHUB_REF_NAME="$RELEASE_TAG" python3 scripts/verify_release.py
+      - name: Verify the iOS SDK
+        run: |
+          xcodebuild -version
+          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $sdk_version"
+          if ! [ "${sdk_version%%.*}" -ge 27 ]; then
+            echo "::error::TestFlight builds require iOS SDK 27 or later."
+            exit 1
+          fi
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.0'
@@ -34,7 +43,7 @@ jobs:
           cache: true
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.1'
+          ruby-version: '3.4'
           bundler-cache: true
       - name: Configure CocoaPods builds
         run: |
@@ -58,7 +67,7 @@ jobs:
       - run: git diff --exit-code -- lib
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: bundle exec flutter build ios --release --no-codesign
+      - run: bundle exec flutter build ios --release --no-codesign --config-only
       - run: bundle exec fastlane ios deploy_testflight
         env:
           APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}

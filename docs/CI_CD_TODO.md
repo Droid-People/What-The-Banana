@@ -4,7 +4,7 @@
 
 - Android 참고: `/Users/kangmin/dev/ac_project_app` (링크풀).
 - iOS API 키 참고: `/Users/kangmin/dev/moabook-app/ios/fastlane` (사용자 지정).
-- Flutter `3.50.0`, Android 빌드 JDK `21`, Ruby `3.4.1`, Fastlane `2.235.0`을 사용한다.
+- Flutter `3.50.0`, Android 빌드 JDK `21`과 Ruby `3.4.1`, iOS 빌드 Xcode `27`과 Ruby `3.4.x`, Fastlane `2.235.0`을 사용한다.
 - `pubspec.lock`, `Gemfile.lock`, `ios/Podfile.lock`으로 의존성을 고정한다.
 
 | 워크플로 | 실행 조건 | 수행 작업 |
@@ -14,6 +14,8 @@
 | `deploy-ios.yml` | `ios-vX.Y.Z` 태그 | 검증, iOS 빌드 및 서명 → TestFlight |
 
 릴리스 태그는 `pubspec.yaml`의 `X.Y.Z`와 일치해야 한다. Android versionCode와 iOS build number는 `+N`을 사용하며 기존 업로드보다 증가시킨다. CI에서는 릴리스 버전을 자동으로 바꾸지 않는다. 재실행은 Actions의 수동 실행에서 기존 플랫폼 릴리스 태그를 지정한다. 브랜치에서 직접 배포하지 않는다.
+
+같은 앱 버전의 새 iOS 빌드는 `ios-vX.Y.Z-build.N` 태그로 배포한다. `N`은 `pubspec.yaml`의 빌드 번호와 일치해야 한다. TestFlight 업로드 전에 서명된 IPA의 iOS SDK가 27 이상인지 확인한다.
 
 ## 확인한 계정 및 서명
 

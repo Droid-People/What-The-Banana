@@ -48,7 +48,7 @@ platform :ios do
         targets: ["Runner"],
         build_configurations: ["Release"]
       )
-      build_app(
+      ipa_path = build_app(
         workspace: "ios/Runner.xcworkspace",
         scheme: "Runner",
         configuration: "Release",
@@ -65,7 +65,11 @@ platform :ios do
         }
       )
       unless options[:skip_upload]
-        upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+        sdk_name = get_ipa_info_plist_value(ipa: ipa_path, key: "DTSDKName")
+        sdk_major = sdk_name.to_s[/\Aiphoneos(\d+)(?:\.\d+)*\z/, 1].to_i
+        UI.user_error!("TestFlight requires iOS SDK 27 or later, got #{sdk_name.inspect}") if sdk_major < 27
+        UI.message("Verified IPA iOS SDK #{sdk_name}")
+        upload_to_testflight(ipa: ipa_path, api_key: api_key, skip_waiting_for_build_processing: true)
       end
     ensure
       File.binwrite(project_file, original)
