@@ -3,27 +3,20 @@ import UIKit
 import CoreMotion
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-  let controller = window?.rootViewController as! FlutterViewController
-      let methodChannel = FlutterMethodChannel(name: "pedometer/check", binaryMessenger: controller.binaryMessenger)
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
-      methodChannel.setMethodCallHandler { (call, result) in
-        if call.method == "isStepCountingAvailable" {
-          if CMPedometer.isStepCountingAvailable() {
-            result(true)  // 걸음 수 측정 가능
-          } else {
-            result(false) // 걸음 수 측정 불가
-          }
-        } else {
-          result(FlutterMethodNotImplemented)
-        }
+    let methodChannel = FlutterMethodChannel(
+      name: "pedometer/check",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    methodChannel.setMethodCallHandler { call, result in
+      guard call.method == "isStepCountingAvailable" else {
+        result(FlutterMethodNotImplemented)
+        return
       }
-
-    GeneratedPluginRegistrant.register(with: self)
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+      result(CMPedometer.isStepCountingAvailable())
+    }
   }
 }

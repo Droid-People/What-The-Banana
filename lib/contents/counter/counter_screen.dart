@@ -9,18 +9,26 @@ import 'package:what_the_banana/common/logger.dart';
 import 'package:what_the_banana/contents/counter/dual_counter_provider.dart';
 import 'package:what_the_banana/gen/assets.gen.dart';
 import 'package:what_the_banana/gen/fonts.gen.dart';
+import 'package:what_the_banana/routes.dart';
 import 'package:what_the_banana/ui/back_button.dart';
 import 'package:what_the_banana/ui/single_rotating_image_painter.dart';
 
+enum CounterMode { dual, youngPeaceSingle, youngPeaceDual }
+
 class CounterScreen extends ConsumerStatefulWidget {
-  const CounterScreen({super.key});
+  const CounterScreen({this.mode = CounterMode.dual, super.key});
+
+  final CounterMode mode;
 
   @override
   ConsumerState<CounterScreen> createState() => _CounterScreenState();
 }
 
 class _CounterScreenState extends ConsumerState<CounterScreen> {
-  bool isHidden = false;
+  static const _welcomeMessage = '평화교회 청년부(4부) 예배에 오신 것을 환영합니다';
+
+  bool get _isYoungPeace => widget.mode != CounterMode.dual;
+  bool get _isSingle => widget.mode == CounterMode.youngPeaceSingle;
 
   Offset dragStartOffset = Offset.zero;
   final leftTextController = TextEditingController();
@@ -35,11 +43,11 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isPortrait = MediaQuery.of(context).orientation == Orientation.portrait;
+    final isPortrait =
+        MediaQuery.of(context).orientation == Orientation.portrait;
 
-    final isSpecial = getIsSpecial(context);
-    final maxLines = isSpecial ? 2 : 1;
-    if (isSpecial) {
+    final maxLines = _isYoungPeace ? 2 : 1;
+    if (widget.mode == CounterMode.youngPeaceDual) {
       leftTextController.text = '아바드\n(27-)';
       rightTextController.text = '파카드\n(20-26)';
     }
@@ -47,12 +55,16 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
     if (isPortrait) {
       return VerticalView(context, maxLines);
     } else {
-      return HorizontalView(context, maxLines, isSpecial: isSpecial);
+      return HorizontalView(context, maxLines);
     }
   }
 
-  Widget HorizontalView(BuildContext context, int maxLines, {required bool isSpecial}) {
-    final title = isSpecial ? '평화교회 청년부(4부) 예배에 오신 것을 환영합니다' : 'DUAL COUNTER';
+  Widget HorizontalView(BuildContext context, int maxLines) {
+    final title = switch (widget.mode) {
+      CounterMode.dual => 'DUAL COUNTER',
+      CounterMode.youngPeaceSingle => '영피스',
+      CounterMode.youngPeaceDual => _welcomeMessage,
+    };
     return GestureDetector(
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -60,7 +72,13 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
       child: Scaffold(
         appBar: AppBar(
           centerTitle: true,
-          title: Text(title, style: TextStyle(color: Colors.white, fontSize: isSpecial ? 40 : 60)),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: _isYoungPeace ? 40 : 60,
+            ),
+          ),
           backgroundColor: Colors.black,
           leading: BackImage(context, color: Colors.white),
         ),
@@ -70,11 +88,11 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
             Row(
               children: [
                 FirstCounter(context, maxLines),
-                SecondCounter(context, maxLines),
+                if (!_isSingle) SecondCounter(context, maxLines),
               ],
             ),
             Visibility(
-              visible: isSpecial,
+              visible: _isYoungPeace,
               child: Align(
                 alignment: Alignment.topCenter,
                 child: Padding(
@@ -105,7 +123,7 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('DUAL COUNTER'),
+        title: Text(_isSingle ? '영피스' : 'DUAL COUNTER'),
         leading: BackImage(context),
       ),
       body: SafeArea(
@@ -126,34 +144,43 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
                       child: Text('Clear', style: TextStyle(fontSize: 24.sp)),
                     ),
                   ),
                 ),
               ],
             ),
-            Column(
-              children: [
-                SecondVerticalCounter(context, maxLines),
-                GestureDetector(
-                  onTap: () {
-                    ref.read(dualCounterProvider.notifier).resetCount2();
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: Text('Clear', style: TextStyle(fontSize: 24.sp)),
+            if (_isSingle)
+              FittedBox(fit: BoxFit.scaleDown, child: _guideButton(context))
+            else
+              Column(
+                children: [
+                  SecondVerticalCounter(context, maxLines),
+                  GestureDetector(
+                    onTap: () {
+                      ref.read(dualCounterProvider.notifier).resetCount2();
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(width: 2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: Text('Clear', style: TextStyle(fontSize: 24.sp)),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
@@ -270,6 +297,7 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
           }
         },
         child: Container(
+          width: _isSingle ? double.infinity : null,
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border.all(width: 2),
@@ -277,41 +305,42 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
           ),
           child: Column(
             children: [
-              Container(
-                width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.only(left: 24, right: 24, top: 10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: leftTextController,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                        height: 1,
-                      ),
-                      maxLines: maxLines,
-                      cursorColor: Colors.black,
-                      textAlign: TextAlign.center,
-                      decoration: InputDecoration(
-                        hintText: context.tr('tap_description'),
-                        hintStyle: const TextStyle(
+              if (!_isSingle)
+                Container(
+                  width: MediaQuery.of(context).size.width,
+                  padding: const EdgeInsets.only(left: 24, right: 24, top: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: leftTextController,
+                        style: const TextStyle(
                           fontSize: 24,
                           color: Colors.black,
+                          fontWeight: FontWeight.bold,
                           height: 1,
                         ),
-                        focusColor: Colors.white,
-                        border: InputBorder.none,
+                        maxLines: maxLines,
+                        cursorColor: Colors.black,
+                        textAlign: TextAlign.center,
+                        decoration: InputDecoration(
+                          hintText: context.tr('tap_description'),
+                          hintStyle: const TextStyle(
+                            fontSize: 24,
+                            color: Colors.black,
+                            height: 1,
+                          ),
+                          focusColor: Colors.white,
+                          border: InputBorder.none,
+                        ),
                       ),
-                    ),
-                    const Divider(
-                      color: Colors.black,
-                      thickness: 2,
-                    ),
-                  ],
+                      const Divider(
+                        color: Colors.black,
+                        thickness: 2,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               Padding(
                 padding: const EdgeInsets.only(top: 48, bottom: 48),
                 child: Column(
@@ -357,7 +386,7 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                 fontWeight: FontWeight.bold,
                 height: 1,
               ),
-              enabled: !getIsSpecial(context),
+              enabled: !_isYoungPeace,
               maxLines: maxLines,
               cursorColor: Colors.white,
               textAlign: TextAlign.center,
@@ -453,30 +482,33 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
     return Align(
       alignment: Alignment.topCenter,
       child: Container(
-        width: MediaQuery.of(context).size.width / 2,
+        width: MediaQuery.sizeOf(context).width / (_isSingle ? 1 : 2),
         padding: const EdgeInsets.only(left: 24, right: 24, top: 40),
         color: Colors.black,
         child: Column(
           children: [
-            TextField(
-              controller: leftTextController,
-              style: const TextStyle(
-                fontSize: 90,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                height: 1,
+            if (_isSingle)
+              const SizedBox(height: 64)
+            else
+              TextField(
+                controller: leftTextController,
+                style: const TextStyle(
+                  fontSize: 90,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  height: 1,
+                ),
+                maxLines: maxLines,
+                cursorColor: Colors.white,
+                textAlign: TextAlign.center,
+                enabled: !_isYoungPeace,
+                decoration: InputDecoration(
+                  hintText: context.tr('tap_description'),
+                  hintStyle: const TextStyle(fontSize: 24, color: Colors.white),
+                  focusColor: Colors.white,
+                  border: InputBorder.none,
+                ),
               ),
-              maxLines: maxLines,
-              cursorColor: Colors.white,
-              textAlign: TextAlign.center,
-              enabled: !getIsSpecial(context),
-              decoration: InputDecoration(
-                hintText: context.tr('tap_description'),
-                hintStyle: const TextStyle(fontSize: 24, color: Colors.white),
-                focusColor: Colors.white,
-                border: InputBorder.none,
-              ),
-            ),
             8.verticalSpace,
             const Divider(
               color: Colors.white,
@@ -556,68 +588,69 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
 
   Visibility SpecialView(BuildContext context) {
     return Visibility(
-      visible: getIsSpecial(context),
+      visible: _isYoungPeace,
       child: SafeArea(
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: GestureDetector(
-            onTap: () {
-              showGuideDialog(context);
-            },
-            onLongPress: () {},
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white, width: 4),
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.black,
-                  ),
-                  child: const Text(
-                    '처음 왔어요',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 48,
-                      height: 1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: _guideButton(context),
         ),
       ),
     );
   }
 
-  bool getIsSpecial(BuildContext context) => GoRouterState.of(context).extra as bool? ?? false;
-
-  void showGuideDialog(BuildContext context) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (context) {
-          return const AlertDialog(
-            title: Text(
-              '평화교회 청년부(4부) 예배에 오신 것을 환영합니다!',
-              style: TextStyle(fontFamily: FontFamily.inter, fontSize: 30),
-            ),
-            backgroundColor: Colors.white,
-            content: Text(
-              '교회 등록과 모임 참여에 관심이 있으시면\n'
-              '앞쪽의 안내위원에게 말씀해 주세요!',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          );
-        },
+  Widget _guideButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () => unawaited(showGuideDialog(context)),
+      onLongPress: () {},
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.white, width: 4),
+          borderRadius: BorderRadius.circular(16),
+          color: Colors.black,
+        ),
+        child: const Text(
+          '처음 왔어요',
+          style: TextStyle(color: Colors.white, fontSize: 48, height: 1),
+        ),
       ),
     );
+  }
+
+  Future<void> showGuideDialog(BuildContext context) async {
+    final openLegacyCounter = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        const title = Text(
+          '$_welcomeMessage!',
+          style: TextStyle(fontFamily: FontFamily.inter, fontSize: 30),
+        );
+        return AlertDialog(
+          title: _isSingle
+              ? GestureDetector(
+                  onLongPress: () => Navigator.of(dialogContext).pop(true),
+                  child: title,
+                )
+              : title,
+          backgroundColor: Colors.white,
+          content: const Text(
+            '교회 등록과 모임 참여에 관심이 있으시면\n'
+            '앞쪽의 안내위원에게 말씀해 주세요!',
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        );
+      },
+    );
+    if ((openLegacyCounter ?? false) && context.mounted) {
+      await context.push<void>(
+        Routes.counter,
+        extra: CounterMode.youngPeaceDual.name,
+      );
+    }
   }
 }

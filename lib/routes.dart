@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:what_the_banana/contents/counter/counter_screen.dart';
+import 'package:what_the_banana/contents/counter/dual_counter_provider.dart';
 import 'package:what_the_banana/contents/ghost_leg/ghost_leg_screen.dart';
 import 'package:what_the_banana/contents/pace_counter/pace_counter_screen.dart';
 import 'package:what_the_banana/contents/pixel_art/crop_screen.dart';
@@ -127,7 +129,21 @@ class Routes {
           ),
           GoRoute(
             path: counter,
-            builder: (context, state) => const CounterScreen(),
+            builder: (context, state) {
+              if (state.extra == CounterMode.youngPeaceDual.name) {
+                return ProviderScope(
+                  overrides: [
+                    dualCounterProvider.overrideWith(DualCounterNotifier.new),
+                  ],
+                  child: const CounterScreen(mode: CounterMode.youngPeaceDual),
+                );
+              }
+              return CounterScreen(
+                mode: state.extra == true
+                    ? CounterMode.youngPeaceSingle
+                    : CounterMode.dual,
+              );
+            },
           ),
           GoRoute(
             path: selectLanguage,
