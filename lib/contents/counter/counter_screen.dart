@@ -26,6 +26,7 @@ class CounterScreen extends ConsumerStatefulWidget {
 
 class _CounterScreenState extends ConsumerState<CounterScreen> {
   static const _welcomeMessage = '평화교회 청년부(4부) 예배에 오신 것을 환영합니다';
+  static const _logoAreaHeight = 72.0;
 
   bool get _isYoungPeace => widget.mode != CounterMode.dual;
   bool get _isSingle => widget.mode == CounterMode.youngPeaceSingle;
@@ -60,11 +61,6 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
   }
 
   Widget HorizontalView(BuildContext context, int maxLines) {
-    final title = switch (widget.mode) {
-      CounterMode.dual => 'DUAL COUNTER',
-      CounterMode.youngPeaceSingle => '영피스',
-      CounterMode.youngPeaceDual => _welcomeMessage,
-    };
     return GestureDetector(
       onTap: () {
         FocusScope.of(context).unfocus();
@@ -72,13 +68,15 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
       child: Scaffold(
         appBar: AppBar(
           centerTitle: true,
-          title: Text(
-            title,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: _isYoungPeace ? 40 : 60,
-            ),
-          ),
+          title: _isSingle
+              ? _welcomeText(context, Colors.white)
+              : Text(
+                  _isYoungPeace ? _welcomeMessage : 'DUAL COUNTER',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: _isYoungPeace ? 40 : 60,
+                  ),
+                ),
           backgroundColor: Colors.black,
           leading: BackImage(context, color: Colors.white),
         ),
@@ -91,20 +89,13 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                 if (!_isSingle) SecondCounter(context, maxLines),
               ],
             ),
-            Visibility(
-              visible: _isYoungPeace,
-              child: Align(
+            if (_isYoungPeace)
+              Align(
                 alignment: Alignment.topCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 30),
-                  child: RotatingImageWidget(
-                    imagePath: Assets.images.youngPeaceWhite.path,
-                    width: 400,
-                    height: 236,
-                  ),
+                child: _youngPeaceLogo(
+                  height: _isSingle ? _logoAreaHeight : null,
                 ),
               ),
-            ),
             SpecialView(context),
             Align(
               alignment: Alignment.topLeft,
@@ -123,8 +114,16 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: Text(_isSingle ? '영피스' : 'DUAL COUNTER'),
+        title: _isSingle
+            ? _welcomeText(context, Colors.black)
+            : const Text('DUAL COUNTER'),
         leading: BackImage(context),
+        bottom: _isSingle
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(_logoAreaHeight),
+                child: Center(child: _youngPeaceLogo(height: _logoAreaHeight)),
+              )
+            : null,
       ),
       body: SafeArea(
         child: Column(
@@ -483,13 +482,15 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
       alignment: Alignment.topCenter,
       child: Container(
         width: MediaQuery.sizeOf(context).width / (_isSingle ? 1 : 2),
-        padding: const EdgeInsets.only(left: 24, right: 24, top: 40),
+        padding: EdgeInsets.only(
+          left: 24,
+          right: 24,
+          top: _isSingle ? _logoAreaHeight : 40,
+        ),
         color: Colors.black,
         child: Column(
           children: [
-            if (_isSingle)
-              const SizedBox(height: 64)
-            else
+            if (!_isSingle)
               TextField(
                 controller: leftTextController,
                 style: const TextStyle(
@@ -598,6 +599,43 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
     );
   }
 
+  Widget _youngPeaceLogo({double? height}) {
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 30),
+        child: RotatingImageWidget(
+          imagePath: Assets.images.youngPeaceWhite.path,
+          width: 400,
+          height: 236,
+        ),
+      ),
+    );
+  }
+
+  Widget _welcomeText(BuildContext context, Color color) {
+    return GestureDetector(
+      onLongPress: () => unawaited(_openLegacyCounter(context)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _welcomeMessage,
+          style: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
+            color: color,
+            fontSize: 40,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLegacyCounter(BuildContext context) async {
+    await context.push<void>(
+      Routes.counter,
+      extra: CounterMode.youngPeaceDual.name,
+    );
+  }
+
   Widget _guideButton(BuildContext context) {
     return GestureDetector(
       onTap: () => unawaited(showGuideDialog(context)),
@@ -647,10 +685,7 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
       },
     );
     if ((openLegacyCounter ?? false) && context.mounted) {
-      await context.push<void>(
-        Routes.counter,
-        extra: CounterMode.youngPeaceDual.name,
-      );
+      await _openLegacyCounter(context);
     }
   }
 }
